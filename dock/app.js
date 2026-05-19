@@ -6683,7 +6683,7 @@ function renderPlanner() {
 
   viewRoot.innerHTML = `
     <section class="budget-layout">
-      <aside class="budget-sidebar">
+      <aside class="budget-sidebar budget-sidebar--sections">
         <div class="budget-sidebar__header">
           <span class="budget-sidebar__heading">Sections</span>
         </div>
@@ -9260,7 +9260,7 @@ function renderBudgetPlanner() {
 
   viewRoot.innerHTML = `
     <section class="budget-layout">
-      <aside class="budget-sidebar">
+      <aside class="budget-sidebar budget-sidebar--sections">
         <div class="budget-sidebar__header">
           <span class="budget-sidebar__heading">Sections</span>
         </div>
