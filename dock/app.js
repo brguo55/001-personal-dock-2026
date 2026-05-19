@@ -1479,6 +1479,7 @@ function clearAuxiliaryStorageKeys() {
     DIARY_STORAGE_KEY,
     DATES_BOARD_STORAGE_KEY,
     BITS_STORAGE_KEY,
+    BITS_FOLDERS_STORAGE_KEY,
     LESSONS_LEARNED_STORAGE_KEY,
     EXPENSE_TRACKER_STORAGE_KEY
   ].forEach(key => {
@@ -2896,6 +2897,7 @@ function getAuxiliaryBackupStorageKeys() {
     DIARY_STORAGE_KEY,
     DATES_BOARD_STORAGE_KEY,
     BITS_STORAGE_KEY,
+    BITS_FOLDERS_STORAGE_KEY,
     LESSONS_LEARNED_STORAGE_KEY,
     EXPENSE_TRACKER_STORAGE_KEY
   ];
@@ -8487,8 +8489,104 @@ function renderDiary() {
 // ── Bits ──────────────────────────────────────────────────────────────────────
 
 const BITS_STORAGE_KEY = "dockBitsEntries";
+const BITS_FOLDERS_STORAGE_KEY = "dockBitsFolders";
+const BITS_DEFAULT_FOLDER = "General";
 
 const LESSONS_LEARNED_STORAGE_KEY = "dockLessonsLearnedEntries";
+
+function normalizeBitsFolderName(value) {
+  if (typeof value !== "string") {
+    return BITS_DEFAULT_FOLDER;
+  }
+
+  const trimmed = value.trim();
+
+  return trimmed || BITS_DEFAULT_FOLDER;
+}
+
+function normalizeBitsFolderCollection(rawFolders) {
+  if (!Array.isArray(rawFolders)) {
+    return [];
+  }
+
+  const folders = [];
+  const seen = new Set();
+
+  rawFolders.forEach(folder => {
+    if (typeof folder !== "string") {
+      return;
+    }
+
+    const trimmed = folder.trim();
+
+    if (!trimmed) {
+      return;
+    }
+
+    const key = trimmed.toLowerCase();
+
+    if (seen.has(key)) {
+      return;
+    }
+
+    seen.add(key);
+    folders.push(trimmed);
+  });
+
+  return folders;
+}
+
+function loadBitsFolders() {
+  try {
+    const raw = localStorage.getItem(BITS_FOLDERS_STORAGE_KEY);
+
+    if (!raw) {
+      return [];
+    }
+
+    return normalizeBitsFolderCollection(JSON.parse(raw));
+  } catch {
+    return [];
+  }
+}
+
+function saveBitsFolders(folders) {
+  const normalizedFolders = normalizeBitsFolderCollection(folders)
+    .filter(folder => folder.toLowerCase() !== BITS_DEFAULT_FOLDER.toLowerCase());
+
+  if (normalizedFolders.length === 0) {
+    localStorage.removeItem(BITS_FOLDERS_STORAGE_KEY);
+    return;
+  }
+
+  localStorage.setItem(BITS_FOLDERS_STORAGE_KEY, JSON.stringify(normalizedFolders));
+}
+
+function getBitsFolders(entries) {
+  const folders = [];
+  const seen = new Set();
+
+  function addFolder(folderName) {
+    const normalizedFolder = normalizeBitsFolderName(folderName);
+    const key = normalizedFolder.toLowerCase();
+
+    if (seen.has(key)) {
+      return;
+    }
+
+    seen.add(key);
+    folders.push(normalizedFolder);
+  }
+
+  addFolder(BITS_DEFAULT_FOLDER);
+  loadBitsFolders().forEach(folder => addFolder(folder));
+
+  entries.forEach(entry => {
+    addFolder(entry?.folder);
+  });
+
+  return folders;
+}
 
 function loadBitsEntries() {
   try {
@@ -8501,7 +8599,8 @@ function loadBitsEntries() {
       return {
         id: e.id,
         title: typeof e.title === "string" ? e.title : "",
-        content: typeof e.content === "string" ? e.content : ""
+        content: typeof e.content === "string" ? e.content : "",
+        folder: normalizeBitsFolderName(e.folder)
       };
     }).filter(Boolean);
   } catch {
@@ -8513,11 +8612,12 @@ function saveBitsEntries(entries) {
   localStorage.setItem(BITS_STORAGE_KEY, JSON.stringify(entries));
 }
 
-function createBitsEntry({ title, content }) {
+function createBitsEntry({ title, content, folder = BITS_DEFAULT_FOLDER }) {
   return {
     id: createId(),
     title: title.trim(),
-    content: content.trim()
+    content: content.trim(),
+    folder: normalizeBitsFolderName(folder)
   };
 }
 
@@ -8816,6 +8916,12 @@ function renderBits() {
 
   if (!("bitsActiveId" in uiState)) uiState.bitsActiveId = null;
   if (!("bitsIsCreating" in uiState)) uiState.bitsIsCreating = false;
+  if (!("bitsFolderFilter" in uiState)) uiState.bitsFolderFilter = "all";
+  if (!("bitsEditorFolder" in uiState)) uiState.bitsEditorFolder = BITS_DEFAULT_FOLDER;
+  if (!("bitsFolderFlashMessage" in uiState)) uiState.bitsFolderFlashMessage = null;
+
+  const folderFlashMessage = uiState.bitsFolderFlashMessage;
+  uiState.bitsFolderFlashMessage = null;
 
   // Backward compatibility with previous Bits editor session flags.
   if (uiState.bitsEditingId && !uiState.bitsActiveId) {
@@ -8827,6 +8933,20 @@ function renderBits() {
   uiState.bitsEditingId = null;
   uiState.bitsAdding = false;
 
+  const folders = getBitsFolders(entries);
+
+  if (uiState.bitsFolderFilter !== "all" && !folders.includes(uiState.bitsFolderFilter)) {
+    uiState.bitsFolderFilter = "all";
+  }
+
+  if (!folders.includes(uiState.bitsEditorFolder)) {
+    uiState.bitsEditorFolder = BITS_DEFAULT_FOLDER;
+  }
+
+  const visibleEntries = uiState.bitsFolderFilter === "all"
+    ? entries
+    : entries.filter(entry => entry.folder === uiState.bitsFolderFilter);
+
   if (entries.length === 0) {
     uiState.bitsActiveId = null;
     uiState.bitsIsCreating = true;
@@ -8835,7 +8955,38 @@ function renderBits() {
   }
 
   let activeEntry = entries.find(entry => entry.id === uiState.bitsActiveId) || null;
+
+  if (!uiState.bitsIsCreating && uiState.bitsFolderFilter !== "all" && activeEntry && activeEntry.folder !== uiState.bitsFolderFilter) {
+    if (visibleEntries.length > 0) {
+      uiState.bitsActiveId = visibleEntries[0].id;
+      activeEntry = visibleEntries[0];
+    } else {
+      uiState.bitsActiveId = null;
+      activeEntry = null;
+      uiState.bitsIsCreating = true;
+    }
+  }
+
   const isCreating = uiState.bitsIsCreating || !activeEntry;
+
+  if (isCreating) {
+    activeEntry = null;
+
+    if (uiState.bitsFolderFilter !== "all") {
+      uiState.bitsEditorFolder = uiState.bitsFolderFilter;
+    }
+  } else {
+    uiState.bitsEditorFolder = activeEntry.folder;
+  }
+
+  const countByFolder = folders.reduce((folderMap, folderName) => {
+    folderMap.set(folderName, 0);
+    return folderMap;
+  }, new Map());
+
+  entries.forEach(entry => {
+    countByFolder.set(entry.folder, (countByFolder.get(entry.folder) || 0) + 1);
+  });
 
   function previewText(text, maxLength = 88) {
     const cleaned = (text || "").replace(/\s+/g, " ").trim();
@@ -8854,6 +9005,21 @@ function renderBits() {
           <span class="budget-sidebar__heading">Saved Bits</span>
           <button type="button" class="tiny-btn" id="bitsNewBtn">+ New</button>
         </div>
+
+        <div class="bits-folder-tools">
+          <div class="field bits-folder-filter-field">
+            <label for="bitsFolderFilterSelect">Folder</label>
+            <select id="bitsFolderFilterSelect"></select>
+          </div>
+
+          <form class="bits-folder-create" id="bitsFolderCreateForm">
+            <input id="bitsNewFolderInput" type="text" maxlength="60" placeholder="New folder name..." autocomplete="off" />
+            <button type="submit" class="tiny-btn">Add Folder</button>
+          </form>
+
+          <p class="bits-folder-create__msg" id="bitsFolderMsg"></p>
+        </div>
+
         <ol class="bits-list bits-list--sidebar" id="bitsList"></ol>
       </aside>
 
@@ -8873,6 +9039,10 @@ function renderBits() {
             <label for="bitsEditorTitleInput">Title</label>
             <input id="bitsEditorTitleInput" name="title" type="text" maxlength="120" placeholder="Give it a short title..." autocomplete="off" />
           </div>
+          <div class="field bits-form__folder-field">
+            <label for="bitsEditorFolderSelect">Folder</label>
+            <select id="bitsEditorFolderSelect" name="folder"></select>
+          </div>
           <div class="field bits-form__note-field">
             <label for="bitsEditorContentInput">Note</label>
             <textarea id="bitsEditorContentInput" name="content" class="bits-textarea bits-textarea--editor" rows="14" maxlength="10000" placeholder="Write whatever..."></textarea>
@@ -8890,12 +9060,54 @@ function renderBits() {
   `;
 
   const bitsList = document.getElementById("bitsList");
+  const folderFilterSelect = document.getElementById("bitsFolderFilterSelect");
+  const folderCreateForm = document.getElementById("bitsFolderCreateForm");
+  const folderInput = document.getElementById("bitsNewFolderInput");
+  const folderMsg = document.getElementById("bitsFolderMsg");
   const titleInput = document.getElementById("bitsEditorTitleInput");
+  const folderSelect = document.getElementById("bitsEditorFolderSelect");
   const contentInput = document.getElementById("bitsEditorContentInput");
   const editorMsg = document.getElementById("bitsEditorMsg");
   const autosaveStatus = document.getElementById("bitsAutosaveStatus");
 
+  populateSelectOptions(
+    folderFilterSelect,
+    [
+      { value: "all", label: `All Bits (${entries.length})` },
+      ...folders.map(folderName => ({
+        value: folderName,
+        label: `${folderName} (${countByFolder.get(folderName) || 0})`
+      }))
+    ],
+    uiState.bitsFolderFilter
+  );
+
+  populateSelectOptions(
+    folderSelect,
+    folders.map(folderName => ({
+      value: folderName,
+      label: folderName
+    })),
+    uiState.bitsEditorFolder
+  );
+
+  buildGtdCustomSelect(folderFilterSelect);
+  buildGtdCustomSelect(folderSelect);
+
+  if (folderMsg) {
+    if (folderFlashMessage && typeof folderFlashMessage.text === "string") {
+      folderMsg.textContent = folderFlashMessage.text;
+      folderMsg.dataset.tone = folderFlashMessage.tone === "error" ? "error" : "success";
+    } else {
+      folderMsg.textContent = "";
+      delete folderMsg.dataset.tone;
+    }
+  }
+
   titleInput.value = isCreating ? "" : (activeEntry ? activeEntry.title : "");
+  folderSelect.value = isCreating
+    ? normalizeBitsFolderName(uiState.bitsEditorFolder)
+    : normalizeBitsFolderName(activeEntry?.folder);
   contentInput.value = isCreating ? "" : (activeEntry ? activeEntry.content : "");
 
   function setBitsAutosaveStatus(state, text) {
@@ -8908,25 +9120,28 @@ function renderBits() {
   }
 
   function buildBitsSavedKey(entry) {
-    return JSON.stringify([entry.id, entry.title || "", entry.content || ""]);
+    return JSON.stringify([entry.id, entry.title || "", entry.content || "", normalizeBitsFolderName(entry.folder)]);
   }
 
   function buildBitsDraft() {
     const title = (titleInput.value || "").trim();
+    const folder = normalizeBitsFolderName(folderSelect?.value || uiState.bitsEditorFolder);
     const content = (contentInput.value || "").trim();
     const activeId = activeEntry ? activeEntry.id : "new";
 
     return {
       title,
+      folder,
       content,
       activeId,
-      key: JSON.stringify([activeId, title, content])
+      key: JSON.stringify([activeId, title, folder, content])
     };
   }
 
   function saveBitsDraft(snapshot) {
     const hasAnyContent = Boolean(snapshot.title || snapshot.content);
     const freshEntries = loadBitsEntries();
+    const folder = normalizeBitsFolderName(snapshot.folder);
 
     if (activeEntry) {
       const targetIndex = freshEntries.findIndex(entry => entry.id === activeEntry.id);
@@ -8938,7 +9153,8 @@ function renderBits() {
 
         const recoveredEntry = createBitsEntry({
           title: snapshot.title,
-          content: snapshot.content
+          content: snapshot.content,
+          folder
         });
 
         saveBitsEntries([recoveredEntry, ...freshEntries]);
@@ -8946,6 +9162,7 @@ function renderBits() {
         activeEntry = recoveredEntry;
         uiState.bitsActiveId = recoveredEntry.id;
         uiState.bitsIsCreating = false;
+        uiState.bitsEditorFolder = recoveredEntry.folder;
 
         return {
           saved: true,
@@ -8956,7 +9173,8 @@ function renderBits() {
       const updatedEntry = {
         ...freshEntries[targetIndex],
         title: snapshot.title,
-        content: snapshot.content
+        content: snapshot.content,
+        folder
       };
 
       freshEntries[targetIndex] = updatedEntry;
@@ -8965,6 +9183,7 @@ function renderBits() {
       activeEntry = updatedEntry;
       uiState.bitsActiveId = updatedEntry.id;
       uiState.bitsIsCreating = false;
+      uiState.bitsEditorFolder = updatedEntry.folder;
 
       return {
         saved: true,
@@ -8978,7 +9197,8 @@ function renderBits() {
 
     const newEntry = createBitsEntry({
       title: snapshot.title,
-      content: snapshot.content
+      content: snapshot.content,
+      folder
     });
 
     saveBitsEntries([newEntry, ...freshEntries]);
@@ -8986,6 +9206,7 @@ function renderBits() {
     activeEntry = newEntry;
     uiState.bitsActiveId = newEntry.id;
     uiState.bitsIsCreating = false;
+    uiState.bitsEditorFolder = newEntry.folder;
 
     return {
       saved: true,
@@ -9019,15 +9240,73 @@ function renderBits() {
   }
 
   titleInput.addEventListener("input", queueBitsAutosave);
+  folderSelect.addEventListener("change", queueBitsAutosave);
   contentInput.addEventListener("input", queueBitsAutosave);
 
-  if (entries.length === 0) {
+  folderFilterSelect.addEventListener("change", () => {
+    bitsAutosave.flush();
+    uiState.bitsFolderFilter = folderFilterSelect.value || "all";
+
+    if (uiState.bitsFolderFilter !== "all" && uiState.bitsIsCreating) {
+      uiState.bitsEditorFolder = uiState.bitsFolderFilter;
+    }
+
+    renderApp();
+  });
+
+  folderCreateForm.addEventListener("submit", event => {
+    event.preventDefault();
+
+    bitsAutosave.flush();
+
+    const rawFolderName = folderInput.value.trim();
+
+    if (!rawFolderName) {
+      uiState.bitsFolderFlashMessage = {
+        text: "Enter a folder name.",
+        tone: "error"
+      };
+      renderApp();
+      return;
+    }
+
+    const nextFolder = normalizeBitsFolderName(rawFolderName);
+    const alreadyExists = folders.some(folderName => folderName.toLowerCase() === nextFolder.toLowerCase());
+
+    if (alreadyExists) {
+      uiState.bitsFolderFlashMessage = {
+        text: "That folder already exists.",
+        tone: "error"
+      };
+      renderApp();
+      return;
+    }
+
+    saveBitsFolders([...loadBitsFolders(), nextFolder]);
+
+    uiState.bitsFolderFilter = nextFolder;
+
+    if (uiState.bitsIsCreating || !activeEntry) {
+      uiState.bitsEditorFolder = nextFolder;
+    }
+
+    uiState.bitsFolderFlashMessage = {
+      text: `${nextFolder} created.`,
+      tone: "success"
+    };
+
+    renderApp();
+  });
+
+  if (visibleEntries.length === 0) {
     const empty = document.createElement("li");
     empty.className = "bits-empty bits-empty--sidebar";
-    empty.textContent = "No bits yet. Save your first bit from the editor.";
+    empty.textContent = entries.length === 0
+      ? "No bits yet. Save your first bit from the editor."
+      : `No bits in ${uiState.bitsFolderFilter}.`;
     bitsList.appendChild(empty);
   } else {
-    entries.forEach(entry => {
+    visibleEntries.forEach(entry => {
       const li = document.createElement("li");
       li.className = `bits-card${!isCreating && entry.id === uiState.bitsActiveId ? " is-active" : ""}`;
       li.draggable = true;
@@ -9052,10 +9331,19 @@ function renderBits() {
       previewEl.textContent = previewText(entry.content, 74);
 
       selectButton.append(titleEl, previewEl);
+
+      if (uiState.bitsFolderFilter === "all") {
+        const folderMeta = document.createElement("span");
+        folderMeta.className = "bits-card__meta";
+        folderMeta.textContent = entry.folder;
+        selectButton.appendChild(folderMeta);
+      }
+
       selectButton.addEventListener("click", () => {
         bitsAutosave.flush();
         uiState.bitsActiveId = entry.id;
         uiState.bitsIsCreating = false;
+        uiState.bitsEditorFolder = entry.folder;
         renderApp();
       });
 
@@ -9067,6 +9355,11 @@ function renderBits() {
   function startCreateMode() {
     bitsAutosave.flush();
     uiState.bitsIsCreating = true;
+
+    if (uiState.bitsFolderFilter !== "all") {
+      uiState.bitsEditorFolder = uiState.bitsFolderFilter;
+    }
+
     renderApp();
   }
 

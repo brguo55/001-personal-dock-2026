@@ -2886,6 +2886,64 @@ body.sidebar-auto.sidebar-visible .app-sidebar {
   flex-shrink: 0;
 }
 
+.bits-folder-tools {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  border-bottom: 1px solid var(--line-faint);
+  background: var(--surface-alt);
+}
+
+.bits-folder-filter-field {
+  gap: 5px;
+}
+
+.bits-folder-filter-field .gtd-cselect,
+.bits-form__folder-field .gtd-cselect {
+  width: 100%;
+  min-width: 0;
+}
+
+.bits-folder-create {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.bits-folder-create input {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-sm);
+  background: #fff;
+  color: var(--text);
+  font-size: .84rem;
+  outline: none;
+}
+
+.bits-folder-create input:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px var(--green-dim);
+}
+
+.bits-folder-create__msg {
+  margin: 0;
+  min-height: 1.25em;
+  color: var(--muted);
+  font-size: .76rem;
+  line-height: 1.4;
+}
+
+.bits-folder-create__msg[data-tone="success"] {
+  color: var(--green);
+}
+
+.bits-folder-create__msg[data-tone="error"] {
+  color: var(--danger);
+}
+
 .bits-main {
   padding: 22px;
   background: #fff;
@@ -3001,9 +3059,29 @@ body.sidebar-auto.sidebar-visible .app-sidebar {
   text-overflow: ellipsis;
 }
 
+.bits-card__meta {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  margin-top: 3px;
+  padding: 2px 7px;
+  border: 1px solid rgba(10,191,83,.24);
+  border-radius: 999px;
+  background: var(--green-dim);
+  color: var(--green);
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+
 .bits-card.is-active .bits-card__title,
 .bits-card.is-active .bits-card__preview {
   color: var(--green);
+}
+
+.bits-form__folder-field {
+  max-width: 240px;
 }
 
 .bits-form {
@@ -3524,6 +3602,8 @@ body.sidebar-auto.sidebar-visible .app-sidebar {
   .budget-manage-btn,.budget-category-manager__header .tiny-btn,.budget-category-manager__actions .tiny-btn { width: 100%; }
   .sidebar-btn { padding-block: 12px; }
   .budget-sidebar__header,.budget-category-manager__header,.budget-category-manager__item { flex-direction: column; }
+  .bits-folder-create { grid-template-columns: 1fr; }
+  .bits-form__folder-field { max-width: none; }
   .bits-textarea--editor { min-height: 240px; }
   .calendar-add-form__actions { flex-direction: column; align-items: stretch; }
   .calendar-add-form__actions .tiny-btn { width: 100%; }
