@@ -1104,9 +1104,44 @@ body.sidebar-auto.sidebar-visible .app-sidebar {
 .budget-main { background: #fff; }
 .budget-main__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-bottom: 14px; margin-bottom: 4px; border-bottom: 1px solid var(--line-faint); }
 
+.budget-main-metrics {
+  margin-left: auto;
+  display: grid;
+  gap: 10px;
+  width: min(100%, 560px);
+}
+.budget-main-metrics__cards {
+  display: flex;
+  align-items: stretch;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.budget-main-metrics__cards .budget-total {
+  min-width: 170px;
+}
+.budget-form--personal-budget {
+  margin-top: 0;
+  grid-template-columns: minmax(0,1fr) minmax(0,1fr) minmax(0,.9fr) auto;
+}
+.budget-form--personal-budget .budget-form__actions {
+  justify-content: flex-end;
+}
+
 .budget-total { padding: 12px 16px; background: var(--green-dim); border: 1px solid rgba(10,191,83,.22); border-radius: var(--radius-md); text-align: right; }
 .budget-total span { display: block; color: var(--muted); font-size: .72rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; margin-bottom: 4px; }
 .budget-total strong { display: block; margin-top: 4px; font-size: 1.5rem; font-weight: 700; color: var(--green); }
+
+.budget-personal-total strong {
+  font-size: 1.08rem;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.budget-personal-total.is-empty strong {
+  color: var(--muted);
+  font-size: .9rem;
+  letter-spacing: .02em;
+}
 
 .planner-main-metrics {
   display: flex;
@@ -3365,6 +3400,8 @@ body.sidebar-auto.sidebar-visible .app-sidebar {
     padding: 8px 12px;
   }
   .brand-row,.header-controls,.view-panel__top,.budget-main__top,.gtd-section__header,.gtd-context-group__header { flex-direction: column; align-items: stretch; }
+  .budget-main-metrics { width: 100%; margin-left: 0; }
+  .budget-main-metrics__cards { justify-content: flex-start; }
   .dashboard-grid,.action-grid,.budget-summary-cards,.budget-form,.gtd-form,.gtd-form--task { grid-template-columns: 1fr; }
   .quadrant-grid { grid-template-columns: 1fr; }
   .section-card.is-featured,.section-card.is-tall { grid-row: span 1; }
@@ -3402,6 +3439,8 @@ body.sidebar-auto.sidebar-visible .app-sidebar {
   .planner-money-form .budget-form__actions { width: 100%; margin-left: 0; }
   .planner-main-metrics { width: 100%; margin-left: 0; }
   .planner-main-metrics .budget-total { width: 100%; text-align: left; }
+  .budget-main-metrics__cards .budget-total { width: 100%; text-align: left; }
+  .budget-personal-total strong { white-space: normal; }
   .planner-total strong { white-space: normal; }
   .planner-item__cost-row { align-items: stretch; }
   .planner-item__cost-field,

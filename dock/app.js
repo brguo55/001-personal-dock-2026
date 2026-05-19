@@ -335,6 +335,98 @@ const cnyFormatter = new Intl.NumberFormat("zh-CN", {
 
 // Update this value manually to change the exchange rate used for totals.
 const CNY_TO_USD_RATE = 0.138;
+const PERSONAL_BUDGET_DISPLAY_MODES = ["usd", "rmb", "both"];
+const DEFAULT_PERSONAL_BUDGET_DISPLAY_MODE = "both";
+
+function normalizePersonalBudgetDisplayMode(value) {
+  if (typeof value !== "string") {
+    return DEFAULT_PERSONAL_BUDGET_DISPLAY_MODE;
+  }
+
+  const normalized = value.trim().toLowerCase();
+
+  return PERSONAL_BUDGET_DISPLAY_MODES.includes(normalized)
+    ? normalized
+    : DEFAULT_PERSONAL_BUDGET_DISPLAY_MODE;
+}
+
+function normalizePersonalBudgetAmount(value) {
+  if (value === "" || value === null || value === undefined) {
+    return null;
+  }
+
+  const parsed = Number(value);
+
+  if (!Number.isFinite(parsed) || parsed < 0) {
+    return null;
+  }
+
+  return parsed;
+}
+
+function normalizePersonalBudget(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return {
+      usdAmount: null,
+      rmbAmount: null,
+      displayMode: DEFAULT_PERSONAL_BUDGET_DISPLAY_MODE
+    };
+  }
+
+  return {
+    usdAmount: normalizePersonalBudgetAmount(value.usdAmount ?? value.usd),
+    rmbAmount: normalizePersonalBudgetAmount(value.rmbAmount ?? value.rmb),
+    displayMode: normalizePersonalBudgetDisplayMode(value.displayMode)
+  };
+}
+
+function formatPersonalBudgetDisplay(value) {
+  const personalBudget = normalizePersonalBudget(value);
+  const usdAmount = personalBudget.usdAmount ?? 0;
+  const rmbAmount = personalBudget.rmbAmount ?? 0;
+  const hasUsd = usdAmount > 0;
+  const hasRmb = rmbAmount > 0;
+
+  const formatPersonalBudgetRmbAmount = amount => {
+    const safeAmount = Number(amount);
+    return `R${(Number.isFinite(safeAmount) ? safeAmount : 0).toFixed(2)}`;
+  };
+
+  if (personalBudget.displayMode === "usd") {
+    return formatBudgetUsdAmount(usdAmount);
+  }
+
+  if (personalBudget.displayMode === "rmb") {
+    return formatPersonalBudgetRmbAmount(rmbAmount);
+  }
+
+  if (hasUsd && hasRmb) {
+    return `${formatBudgetUsdAmount(usdAmount)} + ${formatPersonalBudgetRmbAmount(rmbAmount)}`;
+  }
+
+  if (hasUsd) {
+    return formatBudgetUsdAmount(usdAmount);
+  }
+
+  if (hasRmb) {
+    return formatPersonalBudgetRmbAmount(rmbAmount);
+  }
+
+  return "Not set";
+}
+
+function isPersonalBudgetDisplayEmpty(value) {
+  const personalBudget = normalizePersonalBudget(value);
+
+  if (personalBudget.displayMode !== "both") {
+    return false;
+  }
+
+  const hasUsd = Number.isFinite(personalBudget.usdAmount) && personalBudget.usdAmount > 0;
+  const hasRmb = Number.isFinite(personalBudget.rmbAmount) && personalBudget.rmbAmount > 0;
+
+  return !hasUsd && !hasRmb;
+}
 
 function normalizeBudgetCurrency(value) {
   if (typeof value !== "string") {
@@ -1124,6 +1216,7 @@ function buildDefaultState() {
       items: category.sampleItems.map(item => createBudgetItem(item.title, item.amount, item.checked))
     })),
     budgetPlanner: buildDefaultBudgetPlannerState(),
+    personalBudget: normalizePersonalBudget(null),
     plannerSections: PLANNER_SECTION_DEFINITIONS.map(def => ({
       id: def.id,
       title: def.title,
@@ -1297,6 +1390,7 @@ function normalizeState(rawState) {
     actionSections: mergeActionSections(rawState?.actionSections),
     budgetCategories,
     budgetPlanner: normalizeBudgetPlannerState(rawState?.budgetPlanner),
+    personalBudget: normalizePersonalBudget(rawState?.personalBudget),
     plannerSections: normalizePlannerSections(rawState?.plannerSections),
     notes: normalizeNotes(rawState?.notes),
     waitingItems: normalizeWaitingItems(rawState?.waitingItems),
@@ -1398,6 +1492,7 @@ function getScopedCleanupUnrelatedDataSnapshot() {
     selectedBudgetCategory: uiState.selectedBudgetCategory,
     actionSections: appState.actionSections,
     budgetPlanner: appState.budgetPlanner,
+    personalBudget: appState.personalBudget,
     notes: appState.notes,
     waitingItems: appState.waitingItems,
     inboxItems: appState.inboxItems,
@@ -2085,6 +2180,7 @@ function getStateSnapshot(lastSavedAt = appState.lastSavedAt ?? null) {
     actionSections: appState.actionSections,
     budgetCategories: appState.budgetCategories,
     budgetPlanner: appState.budgetPlanner,
+    personalBudget: appState.personalBudget,
     plannerSections: appState.plannerSections,
     notes: appState.notes,
     waitingItems: appState.waitingItems,
@@ -9158,6 +9254,9 @@ function renderBudgetPlanner() {
     : getBudgetCategoryById(selectedCategory);
   const editorTarget = uiState.budgetEditorId ? findBudgetItem(uiState.budgetEditorId) : null;
   const totalInView = getSplitCurrencyTotalsFromBudgetItems(visibleEntries.map(entry => entry.item));
+  const personalBudget = normalizePersonalBudget(appState.personalBudget);
+  const personalBudgetDisplay = formatPersonalBudgetDisplay(personalBudget);
+  const isPersonalBudgetEmpty = isPersonalBudgetDisplayEmpty(personalBudget);
 
   viewRoot.innerHTML = `
     <section class="budget-layout">
@@ -9194,9 +9293,42 @@ function renderBudgetPlanner() {
             </p>
           </div>
 
-          <div class="budget-total">
-            <span>Total in view</span>
-            <strong>${formatBudgetSplitTotalDisplay(totalInView)}</strong>
+          <div class="budget-main-metrics">
+            <div class="budget-main-metrics__cards">
+              <div class="budget-total">
+                <span>Total in view</span>
+                <strong>${formatBudgetSplitTotalDisplay(totalInView)}</strong>
+              </div>
+              <div class="budget-total budget-personal-total${isPersonalBudgetEmpty ? " is-empty" : ""}">
+                <span>Personal Budget</span>
+                <strong>${personalBudgetDisplay}</strong>
+              </div>
+            </div>
+
+            <form class="budget-form budget-form--personal-budget" id="personalBudgetForm">
+              <div class="field">
+                <label for="personalBudgetUsdInput">Budget USD</label>
+                <input id="personalBudgetUsdInput" type="number" step="0.01" min="0" placeholder="0" value="${personalBudget.usdAmount ?? ""}" />
+              </div>
+
+              <div class="field">
+                <label for="personalBudgetRmbInput">Budget RMB</label>
+                <input id="personalBudgetRmbInput" type="number" step="0.01" min="0" placeholder="0" value="${personalBudget.rmbAmount ?? ""}" />
+              </div>
+
+              <div class="field">
+                <label for="personalBudgetDisplayModeSelect">Display</label>
+                <select id="personalBudgetDisplayModeSelect">
+                  <option value="usd"${personalBudget.displayMode === "usd" ? " selected" : ""}>USD only</option>
+                  <option value="rmb"${personalBudget.displayMode === "rmb" ? " selected" : ""}>RMB only</option>
+                  <option value="both"${personalBudget.displayMode === "both" ? " selected" : ""}>USD + RMB</option>
+                </select>
+              </div>
+
+              <div class="budget-form__actions">
+                <button type="submit" class="primary-btn">Save budget</button>
+              </div>
+            </form>
           </div>
         </div>
 
@@ -9253,9 +9385,27 @@ function renderBudgetPlanner() {
 
   const budgetForm = document.getElementById("budgetForm");
   const categorySelect = document.getElementById("budgetCategorySelect");
+  const personalBudgetForm = document.getElementById("personalBudgetForm");
   const budgetCategoryForm = document.getElementById("budgetCategoryForm");
   const budgetCategoryNameInput = document.getElementById("budgetCategoryNameInput");
   const budgetCategoryFormMessage = document.getElementById("budgetCategoryFormMessage");
+
+  personalBudgetForm.addEventListener("submit", event => {
+    event.preventDefault();
+
+    const usdInput = document.getElementById("personalBudgetUsdInput");
+    const rmbInput = document.getElementById("personalBudgetRmbInput");
+    const displayModeSelect = document.getElementById("personalBudgetDisplayModeSelect");
+
+    appState.personalBudget = normalizePersonalBudget({
+      usdAmount: normalizePersonalBudgetAmount(usdInput?.value),
+      rmbAmount: normalizePersonalBudgetAmount(rmbInput?.value),
+      displayMode: normalizePersonalBudgetDisplayMode(displayModeSelect?.value)
+    });
+
+    saveState();
+    renderApp();
+  });
 
   budgetCategoryForm.addEventListener("submit", event => {
     event.preventDefault();
