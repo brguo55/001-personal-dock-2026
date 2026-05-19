@@ -1744,6 +1744,29 @@ body.sidebar-auto.sidebar-visible .app-sidebar {
   color: var(--text-bright); background: var(--surface); line-height: 1.5;
 }
 .bid-note:focus { outline: 2px solid var(--green); outline-offset: -1px; border-color: var(--green); }
+.bid-source-input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-sm, 4px);
+  padding: 7px 10px;
+  font-family: inherit;
+  font-size: .87rem;
+  color: var(--text-bright);
+  background: var(--surface);
+  line-height: 1.4;
+}
+.bid-source-input:focus {
+  outline: 2px solid var(--green);
+  outline-offset: -1px;
+  border-color: var(--green);
+}
+.bid-source-display {
+  margin: 0;
+  color: var(--muted-bright);
+  font-size: .82rem;
+  line-height: 1.4;
+}
 .bid-sublist { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
 .bid-sublist__item {
   display: flex; align-items: center; gap: 8px;

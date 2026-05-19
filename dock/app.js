@@ -808,7 +808,7 @@ function normalizeTaskRecord(task) {
   };
 }
 
-function createBudgetItem(title, amount, checked = false, currency = "USD") {
+function createBudgetItem(title, amount, checked = false, currency = "USD", moneySource = "") {
   return {
     id: createId(),
     title,
@@ -816,6 +816,7 @@ function createBudgetItem(title, amount, checked = false, currency = "USD") {
     currency: normalizeBudgetCurrency(currency),
     checked,
     sortOrder: null,
+    moneySource: typeof moneySource === "string" ? moneySource : "",
     itemNote: "",
     reminders: [],
     checklist: []
@@ -1599,6 +1600,7 @@ function normalizeBudgetCategoryRecord(category) {
             currency: normalizeBudgetCurrency(item?.currency),
             checked: Boolean(item.checked),
             sortOrder: Number.isFinite(Number(item?.sortOrder)) ? Number(item.sortOrder) : null,
+            moneySource: typeof item?.moneySource === "string" ? item.moneySource : "",
             itemNote: typeof item?.itemNote === "string" ? item.itemNote : "",
             reminders: Array.isArray(item?.reminders)
               ? item.reminders
@@ -12496,7 +12498,8 @@ function renderBudgetList(entries) {
     }
 
     function itemHasDetails() {
-      return Boolean(item.itemNote) || (item.checklist || []).length > 0;
+      const moneySource = typeof item.moneySource === "string" ? item.moneySource.trim() : "";
+      return Boolean(item.itemNote) || Boolean(moneySource) || (item.checklist || []).length > 0;
     }
 
     function refreshExpandIndicator() {
@@ -12720,6 +12723,53 @@ function buildBudgetItemDetails(panel, item, callbacks = {}) {
     : onChanged;
 
   panel.innerHTML = "";
+
+  // ── Money source ─────────────────────────────────────
+  const sourceGroup = document.createElement("div");
+  sourceGroup.className = "bid-group";
+
+  const sourceLabel = document.createElement("label");
+  sourceLabel.className = "bid-label";
+  sourceLabel.textContent = "Money Source";
+  sourceLabel.htmlFor = `bid-source-${item.id}`;
+
+  const sourceInput = document.createElement("input");
+  sourceInput.id = `bid-source-${item.id}`;
+  sourceInput.type = "text";
+  sourceInput.className = "bid-source-input";
+  sourceInput.placeholder = "Where is this money coming from?";
+  sourceInput.maxLength = 200;
+  sourceInput.value = typeof item.moneySource === "string" ? item.moneySource : "";
+
+  const sourceDisplay = document.createElement("p");
+  sourceDisplay.className = "bid-source-display";
+
+  function refreshSourceDisplay() {
+    const sourceText = typeof item.moneySource === "string" ? item.moneySource.trim() : "";
+
+    if (!sourceText) {
+      sourceDisplay.textContent = "";
+      sourceDisplay.hidden = true;
+      return;
+    }
+
+    sourceDisplay.textContent = `Money Source: ${sourceText}`;
+    sourceDisplay.hidden = false;
+  }
+
+  sourceInput.addEventListener("input", () => {
+    item.moneySource = sourceInput.value;
+    refreshSourceDisplay();
+    saveState();
+    onChanged();
+  });
+
+  refreshSourceDisplay();
+
+  sourceGroup.appendChild(sourceLabel);
+  sourceGroup.appendChild(sourceInput);
+  sourceGroup.appendChild(sourceDisplay);
+  panel.appendChild(sourceGroup);
 
   // ── Note ─────────────────────────────────────────────
   const noteGroup = document.createElement("div");
