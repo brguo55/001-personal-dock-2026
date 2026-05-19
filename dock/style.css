@@ -1124,6 +1124,10 @@ body.sidebar-auto.sidebar-visible .app-sidebar {
   margin-top: 0;
   grid-template-columns: minmax(0,1fr) minmax(0,1fr) minmax(0,.9fr) auto;
 }
+.budget-form--personal-budget .field .gtd-cselect {
+  width: 100%;
+  min-width: 0;
+}
 .budget-form--personal-budget .budget-form__actions {
   justify-content: flex-end;
 }

@@ -9386,9 +9386,14 @@ function renderBudgetPlanner() {
   const budgetForm = document.getElementById("budgetForm");
   const categorySelect = document.getElementById("budgetCategorySelect");
   const personalBudgetForm = document.getElementById("personalBudgetForm");
+  const personalBudgetDisplayModeSelect = document.getElementById("personalBudgetDisplayModeSelect");
   const budgetCategoryForm = document.getElementById("budgetCategoryForm");
   const budgetCategoryNameInput = document.getElementById("budgetCategoryNameInput");
   const budgetCategoryFormMessage = document.getElementById("budgetCategoryFormMessage");
+
+  if (personalBudgetDisplayModeSelect) {
+    buildGtdCustomSelect(personalBudgetDisplayModeSelect);
+  }
 
   personalBudgetForm.addEventListener("submit", event => {
     event.preventDefault();
