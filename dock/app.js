@@ -19,6 +19,18 @@ const BUDGET_PLANNING_PERIOD_LABELS = {
   month: "Monthly",
   year: "Yearly"
 };
+const COZY_COTTAGE_DEFAULT_TIMER_MINUTES = 25;
+const COZY_COTTAGE_MIN_TIMER_MINUTES = 1;
+const COZY_COTTAGE_MAX_TIMER_MINUTES = 180;
+const COZY_COTTAGE_TIMER_PRESETS = [25, 45];
+const COZY_COTTAGE_AMBIENT_OPTIONS = ["silence", "rain", "fireplace", "cafe", "forest"];
+const COZY_COTTAGE_AMBIENT_LABELS = {
+  silence: "Silence",
+  rain: "Rain",
+  fireplace: "Fireplace",
+  cafe: "Cafe",
+  forest: "Forest"
+};
 
 const VIEW_DETAILS = {
   dashboard: "A calm home base for today's priorities and notes.",
@@ -31,6 +43,7 @@ const VIEW_DETAILS = {
   promise: "Keep promises and commitments visible so they are easier to honor.",
   diary: "Write, revisit, and reflect in your daily journal.",
   bits: "Save quick thoughts, fragments, and everyday ideas.",
+  cozyCottage: "A warm focus room for gentle, low-pressure work.",
   calendar: "See your schedule at a glance and shape a calmer week.",
   datesBoard: "Keep reminders, countdowns, and meaningful dates close.",
   lessonsLearned: "Collect reflections and lessons you want to remember.",
@@ -572,11 +585,221 @@ let _calendarDragAbort = null;
 let _calendarPickerAbort = null;
 let _calendarNowLineTimer = null;
 let _abCopySelectAbort = null;
+let _cozyCottageTimerInterval = null;
 
 // Active Action Board daily sections — set when the action board is rendered,
 // cleared when navigating away. All board mutations operate on this reference.
 let _activeDailySections = null;
 let _activeDailyDate = null;
+
+function formatCozyCottageTimerDisplay(totalSeconds) {
+  const safeSeconds = Math.max(0, Math.round(Number(totalSeconds) || 0));
+  const minutes = Math.floor(safeSeconds / 60);
+  const seconds = safeSeconds % 60;
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+}
+
+function syncCozyCottageTimerFromWallClock() {
+  if (!appState.cozyCottageTimerIsRunning) {
+    return false;
+  }
+
+  if (!Number.isFinite(appState.cozyCottageTimerEndsAt)) {
+    appState.cozyCottageTimerIsRunning = false;
+    appState.cozyCottageTimerEndsAt = null;
+    return true;
+  }
+
+  const remainingSeconds = Math.max(0, Math.ceil((appState.cozyCottageTimerEndsAt - Date.now()) / 1000));
+  appState.cozyCottageTimerRemainingSeconds = remainingSeconds;
+
+  if (remainingSeconds <= 0) {
+    appState.cozyCottageTimerIsRunning = false;
+    appState.cozyCottageTimerEndsAt = null;
+    return true;
+  }
+
+  return false;
+}
+
+function getCozyCottageMoodState() {
+  if (appState.cozyCottageTimerIsRunning) {
+    return "focus";
+  }
+
+  if (appState.cozyCottageTimerRemainingSeconds <= 0) {
+    return "done";
+  }
+
+  return "rest";
+}
+
+function getCozyCottageMessage() {
+  const mood = getCozyCottageMoodState();
+
+  if (mood === "focus") {
+    return "Settle in and begin gently.";
+  }
+
+  if (mood === "done") {
+    return "One small task is enough.";
+  }
+
+  return "A quiet space for your next step.";
+}
+
+function refreshCozyCottageUi() {
+  const root = document.querySelector(".cozy-cottage-view");
+
+  if (!root) {
+    return;
+  }
+
+  const mood = getCozyCottageMoodState();
+  const ambientMode = normalizeCozyCottageAmbientMode(appState.cozyCottageAmbientMode);
+  const moodLabel = mood === "focus" ? "Focusing now" : mood === "done" ? "Session complete" : "Resting mode";
+  const ambientLabel = COZY_COTTAGE_AMBIENT_LABELS[ambientMode] || COZY_COTTAGE_AMBIENT_LABELS.silence;
+
+  root.classList.toggle("is-focusing", mood === "focus");
+  root.classList.toggle("is-resting", mood !== "focus");
+
+  const timerDisplay = document.getElementById("cozyTimerDisplay");
+  if (timerDisplay) {
+    timerDisplay.textContent = formatCozyCottageTimerDisplay(appState.cozyCottageTimerRemainingSeconds);
+  }
+
+  const messageNode = document.getElementById("cozyCottageMessage");
+  if (messageNode) {
+    messageNode.textContent = getCozyCottageMessage();
+  }
+
+  const moodBadge = document.getElementById("cozyCottageMoodBadge");
+  if (moodBadge) {
+    moodBadge.textContent = moodLabel;
+  }
+
+  const ambientBadge = document.getElementById("cozyCottageAmbientBadge");
+  if (ambientBadge) {
+    ambientBadge.textContent = `Ambient: ${ambientLabel}`;
+  }
+
+  const startBtn = document.getElementById("cozyTimerStartBtn");
+  const pauseBtn = document.getElementById("cozyTimerPauseBtn");
+
+  if (startBtn) {
+    startBtn.disabled = appState.cozyCottageTimerIsRunning;
+  }
+
+  if (pauseBtn) {
+    pauseBtn.disabled = !appState.cozyCottageTimerIsRunning;
+  }
+
+  Array.from(document.querySelectorAll(".cozy-timer-preset-btn")).forEach(button => {
+    const presetMinutes = Number(button.dataset.minutes);
+    const isActive = presetMinutes === normalizeCozyCottageTimerMinutes(appState.cozyCottageTimerMinutes);
+    button.classList.toggle("is-active", isActive);
+  });
+
+  Array.from(document.querySelectorAll(".cozy-ambient-btn")).forEach(button => {
+    const isActive = button.dataset.mode === ambientMode;
+    button.classList.toggle("is-active", isActive);
+    button.setAttribute("aria-pressed", isActive ? "true" : "false");
+  });
+}
+
+function saveCozyCottageState() {
+  saveState({ touch: false, lastSavedAt: appState.lastSavedAt });
+}
+
+function stopCozyCottageTicker() {
+  if (_cozyCottageTimerInterval !== null) {
+    window.clearInterval(_cozyCottageTimerInterval);
+    _cozyCottageTimerInterval = null;
+  }
+}
+
+function ensureCozyCottageTicker() {
+  if (appState.cozyCottageTimerIsRunning) {
+    if (_cozyCottageTimerInterval === null) {
+      _cozyCottageTimerInterval = window.setInterval(() => {
+        const finished = syncCozyCottageTimerFromWallClock();
+        refreshCozyCottageUi();
+
+        if (finished) {
+          stopCozyCottageTicker();
+          saveCozyCottageState();
+        }
+      }, 1000);
+    }
+
+    return;
+  }
+
+  stopCozyCottageTicker();
+}
+
+function setCozyCottageTimerMinutes(minutes) {
+  const normalizedMinutes = normalizeCozyCottageTimerMinutes(minutes);
+  appState.cozyCottageTimerMinutes = normalizedMinutes;
+  appState.cozyCottageTimerIsRunning = false;
+  appState.cozyCottageTimerEndsAt = null;
+  appState.cozyCottageTimerRemainingSeconds = normalizedMinutes * 60;
+  ensureCozyCottageTicker();
+  saveCozyCottageState();
+  refreshCozyCottageUi();
+}
+
+function startCozyCottageTimer() {
+  syncCozyCottageTimerFromWallClock();
+
+  if (appState.cozyCottageTimerIsRunning) {
+    return;
+  }
+
+  if (appState.cozyCottageTimerRemainingSeconds <= 0) {
+    appState.cozyCottageTimerRemainingSeconds = normalizeCozyCottageTimerMinutes(appState.cozyCottageTimerMinutes) * 60;
+  }
+
+  appState.cozyCottageTimerIsRunning = true;
+  appState.cozyCottageTimerEndsAt = Date.now() + (appState.cozyCottageTimerRemainingSeconds * 1000);
+  ensureCozyCottageTicker();
+  saveCozyCottageState();
+  refreshCozyCottageUi();
+}
+
+function pauseCozyCottageTimer() {
+  if (!appState.cozyCottageTimerIsRunning) {
+    return;
+  }
+
+  syncCozyCottageTimerFromWallClock();
+  appState.cozyCottageTimerIsRunning = false;
+  appState.cozyCottageTimerEndsAt = null;
+  ensureCozyCottageTicker();
+  saveCozyCottageState();
+  refreshCozyCottageUi();
+}
+
+function resetCozyCottageTimer() {
+  appState.cozyCottageTimerIsRunning = false;
+  appState.cozyCottageTimerEndsAt = null;
+  appState.cozyCottageTimerRemainingSeconds = normalizeCozyCottageTimerMinutes(appState.cozyCottageTimerMinutes) * 60;
+  ensureCozyCottageTicker();
+  saveCozyCottageState();
+  refreshCozyCottageUi();
+}
+
+function setCozyCottageAmbientMode(mode) {
+  const normalizedMode = normalizeCozyCottageAmbientMode(mode);
+
+  if (appState.cozyCottageAmbientMode === normalizedMode) {
+    return;
+  }
+
+  appState.cozyCottageAmbientMode = normalizedMode;
+  saveCozyCottageState();
+  refreshCozyCottageUi();
+}
 
 function getTodayIso() {
   const n = new Date();
@@ -1187,6 +1410,61 @@ function normalizePromises(promises) {
   }).filter(Boolean);
 }
 
+function normalizeCozyCottageTimerMinutes(value) {
+  const parsed = Number.parseInt(String(value ?? ""), 10);
+
+  if (!Number.isFinite(parsed)) {
+    return COZY_COTTAGE_DEFAULT_TIMER_MINUTES;
+  }
+
+  return Math.min(COZY_COTTAGE_MAX_TIMER_MINUTES, Math.max(COZY_COTTAGE_MIN_TIMER_MINUTES, parsed));
+}
+
+function normalizeCozyCottageAmbientMode(value) {
+  if (typeof value !== "string") {
+    return "silence";
+  }
+
+  const normalized = value.trim().toLowerCase();
+  return COZY_COTTAGE_AMBIENT_OPTIONS.includes(normalized) ? normalized : "silence";
+}
+
+function normalizeCozyCottageState(rawState) {
+  const timerMinutes = normalizeCozyCottageTimerMinutes(rawState?.cozyCottageTimerMinutes);
+  const rawRemainingSeconds = Number(rawState?.cozyCottageTimerRemainingSeconds);
+  let timerRemainingSeconds = Number.isFinite(rawRemainingSeconds)
+    ? Math.max(0, Math.round(rawRemainingSeconds))
+    : timerMinutes * 60;
+  let timerIsRunning = Boolean(rawState?.cozyCottageTimerIsRunning);
+  let timerEndsAt = Number.isFinite(Number(rawState?.cozyCottageTimerEndsAt))
+    ? Number(rawState.cozyCottageTimerEndsAt)
+    : null;
+
+  if (timerIsRunning && timerEndsAt !== null) {
+    timerRemainingSeconds = Math.max(0, Math.ceil((timerEndsAt - Date.now()) / 1000));
+
+    if (timerRemainingSeconds <= 0) {
+      timerIsRunning = false;
+      timerEndsAt = null;
+      timerRemainingSeconds = 0;
+    }
+  } else {
+    timerIsRunning = false;
+    timerEndsAt = null;
+  }
+
+  return {
+    cozyCottageFocusTask: typeof rawState?.cozyCottageFocusTask === "string"
+      ? rawState.cozyCottageFocusTask.slice(0, 160)
+      : "",
+    cozyCottageTimerMinutes: timerMinutes,
+    cozyCottageTimerRemainingSeconds: timerRemainingSeconds,
+    cozyCottageTimerIsRunning: timerIsRunning,
+    cozyCottageTimerEndsAt: timerEndsAt,
+    cozyCottageAmbientMode: normalizeCozyCottageAmbientMode(rawState?.cozyCottageAmbientMode)
+  };
+}
+
 function createTrashItem({ title, kind, detail = "", payload = null, discardedAt = new Date().toISOString() }) {
   return {
     id: createId(),
@@ -1237,7 +1515,13 @@ function buildDefaultState() {
     referenceItems: DEFAULT_REFERENCE_ITEMS.map(item => createReferenceItem(item)),
     trashItems: [],
     promises: [],
-    calendarEvents: []
+    calendarEvents: [],
+    cozyCottageFocusTask: "",
+    cozyCottageTimerMinutes: COZY_COTTAGE_DEFAULT_TIMER_MINUTES,
+    cozyCottageTimerRemainingSeconds: COZY_COTTAGE_DEFAULT_TIMER_MINUTES * 60,
+    cozyCottageTimerIsRunning: false,
+    cozyCottageTimerEndsAt: null,
+    cozyCottageAmbientMode: "silence"
   };
 }
 
@@ -1379,6 +1663,7 @@ function normalizeState(rawState) {
   const defaultState = buildDefaultState();
   const budgetCategories = mergeBudgetCategories(rawState?.budgetCategories);
   const budgetCategoryIds = getBudgetCategoryIds(budgetCategories);
+  const cozyCottageState = normalizeCozyCottageState(rawState);
   const activeView = VIEW_DETAILS[rawState?.activeView] ? rawState.activeView : defaultState.activeView;
   const selectedBudgetCategory = budgetCategoryIds.includes(rawState?.selectedBudgetCategory)
     ? rawState.selectedBudgetCategory
@@ -1401,7 +1686,8 @@ function normalizeState(rawState) {
     referenceItems: normalizeReferenceItems(rawState?.referenceItems),
     trashItems: normalizeTrashItems(rawState?.trashItems),
     promises: normalizePromises(rawState?.promises),
-    calendarEvents: normalizeCalendarEvents(rawState?.calendarEvents)
+    calendarEvents: normalizeCalendarEvents(rawState?.calendarEvents),
+    ...cozyCottageState
   };
 }
 
@@ -2193,7 +2479,13 @@ function getStateSnapshot(lastSavedAt = appState.lastSavedAt ?? null) {
     referenceItems: appState.referenceItems,
     trashItems: appState.trashItems,
     promises: appState.promises,
-    calendarEvents: appState.calendarEvents
+    calendarEvents: appState.calendarEvents,
+    cozyCottageFocusTask: appState.cozyCottageFocusTask,
+    cozyCottageTimerMinutes: appState.cozyCottageTimerMinutes,
+    cozyCottageTimerRemainingSeconds: appState.cozyCottageTimerRemainingSeconds,
+    cozyCottageTimerIsRunning: appState.cozyCottageTimerIsRunning,
+    cozyCottageTimerEndsAt: appState.cozyCottageTimerEndsAt,
+    cozyCottageAmbientMode: appState.cozyCottageAmbientMode
   };
 }
 
@@ -3379,6 +3671,7 @@ function setBudgetCategory(categoryId) {
 // growing conditional chains inside renderApp().
 const VIEW_RENDERERS = {
   dashboard: renderDashboard,
+  cozyCottage: renderCozyCottage,
   actionBoard: renderActionBoard,
   waitingFor: renderWaitingFor,
   budgetPlanner: renderBudgetPlanner,
@@ -3401,6 +3694,13 @@ function renderActiveView(view) {
 
 function renderApp() {
   clearActiveEditorAutosave();
+
+  const cozyTimerFinished = syncCozyCottageTimerFromWallClock();
+  ensureCozyCottageTicker();
+
+  if (cozyTimerFinished) {
+    saveCozyCottageState();
+  }
 
   if (uiState.activeView !== "calendar" && _calendarDragAbort) {
     _calendarDragAbort.abort();
@@ -3546,6 +3846,172 @@ function renderDashboard() {
     saveState();
     renderApp();
   });
+}
+
+function renderCozyCottage() {
+  syncCozyCottageTimerFromWallClock();
+
+  const timerMinutes = normalizeCozyCottageTimerMinutes(appState.cozyCottageTimerMinutes);
+  const mood = getCozyCottageMoodState();
+  const ambientMode = normalizeCozyCottageAmbientMode(appState.cozyCottageAmbientMode);
+  const moodLabel = mood === "focus" ? "Focusing now" : mood === "done" ? "Session complete" : "Resting mode";
+  const ambientLabel = COZY_COTTAGE_AMBIENT_LABELS[ambientMode] || COZY_COTTAGE_AMBIENT_LABELS.silence;
+
+  if (!Number.isFinite(Number(appState.cozyCottageTimerRemainingSeconds)) || appState.cozyCottageTimerRemainingSeconds < 0) {
+    appState.cozyCottageTimerRemainingSeconds = timerMinutes * 60;
+  }
+
+  if (appState.cozyCottageTimerMinutes !== timerMinutes) {
+    appState.cozyCottageTimerMinutes = timerMinutes;
+  }
+
+  const presetButtonsHtml = COZY_COTTAGE_TIMER_PRESETS.map(minutes => {
+    return `<button type="button" class="tiny-btn cozy-timer-preset-btn" data-minutes="${minutes}">${minutes} min</button>`;
+  }).join("");
+
+  const ambientButtonsHtml = COZY_COTTAGE_AMBIENT_OPTIONS.map(mode => {
+    const label = COZY_COTTAGE_AMBIENT_LABELS[mode] || mode;
+    return `<button type="button" class="tiny-btn cozy-ambient-btn" data-mode="${mode}" aria-pressed="false">${label}</button>`;
+  }).join("");
+
+  viewRoot.innerHTML = `
+    <section class="view-panel cozy-cottage-view ${mood === "focus" ? "is-focusing" : "is-resting"}">
+      <div class="view-panel__top cozy-cottage-view__top">
+        <div>
+          <h2 class="panel-title">Cozy Cottage</h2>
+          <p class="panel-subtitle">A quiet focus companion room for gentle, low-pressure work.</p>
+        </div>
+        <div class="inline-stats cozy-cottage-view__stats">
+          <span class="inline-stat" id="cozyCottageMoodBadge">${moodLabel}</span>
+          <span class="inline-stat" id="cozyCottageAmbientBadge">Ambient: ${ambientLabel}</span>
+        </div>
+      </div>
+
+      <div class="cozy-cottage-layout">
+        <article class="cozy-cottage-room-card">
+          <div class="cozy-room-scene" aria-hidden="true">
+            <div class="cozy-room-window">
+              <span class="cozy-room-window__sky"></span>
+              <span class="cozy-room-window__sun"></span>
+            </div>
+            <div class="cozy-room-desk"></div>
+            <div class="cozy-room-lamp">
+              <span class="cozy-room-lamp__light"></span>
+            </div>
+            <div class="cozy-room-plant"></div>
+            <div class="cozy-room-companion" title="Quiet dino companion">
+              <span class="cozy-room-companion__body"></span>
+              <span class="cozy-room-companion__eye"></span>
+            </div>
+          </div>
+          <p class="cozy-cottage-message" id="cozyCottageMessage">${getCozyCottageMessage()}</p>
+        </article>
+
+        <article class="cozy-cottage-controls">
+          <div class="field cozy-cottage-field">
+            <label for="cozyFocusTaskInput">Current focus task</label>
+            <input id="cozyFocusTaskInput" type="text" maxlength="160" placeholder="What are you working on right now?" />
+          </div>
+
+          <section class="cozy-cottage-timer" aria-label="Focus timer">
+            <p class="cozy-cottage-label">Focus timer</p>
+            <p class="cozy-cottage-timer__display" id="cozyTimerDisplay">${formatCozyCottageTimerDisplay(appState.cozyCottageTimerRemainingSeconds)}</p>
+
+            <div class="cozy-cottage-timer__presets" role="group" aria-label="Timer presets">
+              ${presetButtonsHtml}
+            </div>
+
+            <div class="cozy-cottage-timer__custom">
+              <input id="cozyTimerCustomMinutesInput" type="number" min="${COZY_COTTAGE_MIN_TIMER_MINUTES}" max="${COZY_COTTAGE_MAX_TIMER_MINUTES}" step="1" value="${timerMinutes}" />
+              <button type="button" class="secondary-btn" id="cozyTimerApplyCustomBtn">Set minutes</button>
+            </div>
+
+            <div class="cozy-cottage-timer__actions">
+              <button type="button" class="primary-btn" id="cozyTimerStartBtn">Start</button>
+              <button type="button" class="secondary-btn" id="cozyTimerPauseBtn">Pause</button>
+              <button type="button" class="ghost-btn" id="cozyTimerResetBtn">Reset</button>
+            </div>
+          </section>
+
+          <section class="cozy-cottage-ambient" aria-label="Ambient mode controls">
+            <p class="cozy-cottage-label">Ambient mode (UI only)</p>
+            <div class="cozy-cottage-ambient__buttons" role="group" aria-label="Ambient mode options">
+              ${ambientButtonsHtml}
+            </div>
+            <p class="cozy-cottage-helper">No audio files are used here. These are visual placeholders only.</p>
+          </section>
+        </article>
+      </div>
+    </section>
+  `;
+
+  const focusTaskInput = document.getElementById("cozyFocusTaskInput");
+  const timerCustomMinutesInput = document.getElementById("cozyTimerCustomMinutesInput");
+  const timerApplyCustomBtn = document.getElementById("cozyTimerApplyCustomBtn");
+  const timerStartBtn = document.getElementById("cozyTimerStartBtn");
+  const timerPauseBtn = document.getElementById("cozyTimerPauseBtn");
+  const timerResetBtn = document.getElementById("cozyTimerResetBtn");
+
+  focusTaskInput.value = typeof appState.cozyCottageFocusTask === "string" ? appState.cozyCottageFocusTask : "";
+
+  focusTaskInput.addEventListener("input", () => {
+    appState.cozyCottageFocusTask = focusTaskInput.value.slice(0, 160);
+  });
+
+  focusTaskInput.addEventListener("blur", () => {
+    appState.cozyCottageFocusTask = focusTaskInput.value.slice(0, 160);
+    saveCozyCottageState();
+  });
+
+  focusTaskInput.addEventListener("keydown", event => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      focusTaskInput.blur();
+    }
+  });
+
+  document.querySelectorAll(".cozy-timer-preset-btn").forEach(button => {
+    button.addEventListener("click", () => {
+      const nextMinutes = Number(button.dataset.minutes);
+      setCozyCottageTimerMinutes(nextMinutes);
+      timerCustomMinutesInput.value = String(appState.cozyCottageTimerMinutes);
+    });
+  });
+
+  timerApplyCustomBtn.addEventListener("click", () => {
+    const nextMinutes = Number(timerCustomMinutesInput.value);
+    setCozyCottageTimerMinutes(nextMinutes);
+    timerCustomMinutesInput.value = String(appState.cozyCottageTimerMinutes);
+  });
+
+  timerCustomMinutesInput.addEventListener("keydown", event => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      timerApplyCustomBtn.click();
+    }
+  });
+
+  timerStartBtn.addEventListener("click", () => {
+    startCozyCottageTimer();
+  });
+
+  timerPauseBtn.addEventListener("click", () => {
+    pauseCozyCottageTimer();
+  });
+
+  timerResetBtn.addEventListener("click", () => {
+    resetCozyCottageTimer();
+    timerCustomMinutesInput.value = String(appState.cozyCottageTimerMinutes);
+  });
+
+  document.querySelectorAll(".cozy-ambient-btn").forEach(button => {
+    button.addEventListener("click", () => {
+      setCozyCottageAmbientMode(button.dataset.mode);
+    });
+  });
+
+  refreshCozyCottageUi();
+  ensureCozyCottageTicker();
 }
 
 function renderActionBoard() {

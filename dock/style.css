@@ -3653,6 +3653,287 @@ body.sidebar-auto.sidebar-visible .app-sidebar {
   background: linear-gradient(180deg, rgba(255,255,255,.76), rgba(245,238,224,.68));
 }
 
+/* ── Cozy Cottage ────────────────────────────────────── */
+.cozy-cottage-view {
+  padding: 24px;
+}
+
+.cozy-cottage-view__top {
+  margin-bottom: 18px;
+}
+
+.cozy-cottage-view__stats {
+  align-items: flex-start;
+}
+
+.cozy-cottage-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, .95fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.cozy-cottage-room-card,
+.cozy-cottage-controls {
+  padding: 18px;
+  background: var(--surface-alt);
+  border: 1px solid var(--line-faint);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.cozy-cottage-room-card {
+  display: grid;
+  gap: 12px;
+}
+
+.cozy-room-scene {
+  position: relative;
+  min-height: 270px;
+  border-radius: calc(var(--radius-lg) - 2px);
+  border: 1px solid rgba(95,127,88,.24);
+  background: linear-gradient(180deg, #efe5d6 0%, #e9dbc6 48%, #ddccaf 100%);
+  overflow: hidden;
+}
+
+.cozy-room-window {
+  position: absolute;
+  top: 16px;
+  right: 20px;
+  width: 132px;
+  height: 94px;
+  border-radius: 18px 18px 12px 12px;
+  border: 1px solid rgba(95,127,88,.28);
+  overflow: hidden;
+  background: rgba(255,255,255,.5);
+}
+
+.cozy-room-window__sky {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #d7e4d5 0%, #bdd0b9 100%);
+}
+
+.cozy-room-window__sun {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  top: 18px;
+  right: 18px;
+  border-radius: 999px;
+  background: #fff7d4;
+  box-shadow: 0 0 0 5px rgba(255,247,212,.28);
+  transition: transform .3s ease;
+}
+
+.cozy-room-desk {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: 26px;
+  height: 56px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #c49e76 0%, #aa7f57 100%);
+  border: 1px solid rgba(95,127,88,.16);
+}
+
+.cozy-room-lamp {
+  position: absolute;
+  left: 56px;
+  bottom: 82px;
+  width: 22px;
+  height: 70px;
+  border-radius: 10px;
+  background: #6a745f;
+}
+
+.cozy-room-lamp::before {
+  content: "";
+  position: absolute;
+  left: -8px;
+  top: -12px;
+  width: 38px;
+  height: 20px;
+  border-radius: 10px;
+  background: #7f8d73;
+}
+
+.cozy-room-lamp__light {
+  position: absolute;
+  left: -50px;
+  top: 4px;
+  width: 122px;
+  height: 116px;
+  background: radial-gradient(circle at 50% 0%, rgba(255,242,196,.58), rgba(255,242,196,0));
+  opacity: .24;
+  pointer-events: none;
+  transition: opacity .2s ease;
+}
+
+.cozy-room-plant {
+  position: absolute;
+  right: 54px;
+  bottom: 83px;
+  width: 28px;
+  height: 24px;
+  border-radius: 5px 5px 8px 8px;
+  background: #99745a;
+}
+
+.cozy-room-plant::before,
+.cozy-room-plant::after {
+  content: "";
+  position: absolute;
+  width: 18px;
+  height: 28px;
+  border-radius: 18px 18px 0 18px;
+  background: #6b8f61;
+  top: -21px;
+}
+
+.cozy-room-plant::before {
+  left: -6px;
+  transform: rotate(-14deg);
+}
+
+.cozy-room-plant::after {
+  right: -6px;
+  transform: rotate(18deg);
+  border-radius: 18px 18px 18px 0;
+}
+
+.cozy-room-companion {
+  position: absolute;
+  left: 125px;
+  bottom: 86px;
+  width: 44px;
+  height: 34px;
+}
+
+.cozy-room-companion__body {
+  position: absolute;
+  inset: 0;
+  border-radius: 16px 16px 12px 16px;
+  background: #8ba67b;
+  border: 1px solid rgba(63,89,57,.25);
+}
+
+.cozy-room-companion__body::before {
+  content: "";
+  position: absolute;
+  left: -12px;
+  bottom: 6px;
+  width: 14px;
+  height: 10px;
+  border-radius: 10px 0 0 10px;
+  background: #7d976f;
+}
+
+.cozy-room-companion__eye {
+  position: absolute;
+  top: 12px;
+  right: 10px;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #1f2a1f;
+}
+
+.cozy-cottage-message {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px dashed rgba(95,127,88,.28);
+  border-radius: var(--radius-md);
+  background: rgba(255,255,255,.72);
+  color: var(--muted-bright);
+  font-size: .9rem;
+  line-height: 1.55;
+}
+
+.cozy-cottage-controls {
+  display: grid;
+  gap: 14px;
+}
+
+.cozy-cottage-field,
+.cozy-cottage-timer,
+.cozy-cottage-ambient {
+  display: grid;
+  gap: 8px;
+}
+
+.cozy-cottage-label {
+  margin: 0;
+  font-size: .78rem;
+  font-weight: 700;
+  letter-spacing: .03em;
+  color: var(--muted-bright);
+}
+
+.cozy-cottage-timer__display {
+  margin: 0;
+  font-family: var(--font-ui-display);
+  font-size: clamp(2rem, 4vw, 2.6rem);
+  line-height: 1;
+  color: var(--text-bright);
+  letter-spacing: .02em;
+}
+
+.cozy-cottage-timer__presets,
+.cozy-cottage-ambient__buttons,
+.cozy-cottage-timer__actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cozy-cottage-timer__custom {
+  display: grid;
+  grid-template-columns: 112px minmax(0,1fr);
+  gap: 8px;
+}
+
+.cozy-cottage-timer__custom input {
+  width: 100%;
+}
+
+.cozy-timer-preset-btn.is-active,
+.cozy-ambient-btn.is-active {
+  background: var(--green);
+  border-color: var(--green);
+  color: #f8f6ef;
+  box-shadow: var(--glow-green);
+}
+
+.cozy-cottage-helper {
+  margin: 0;
+  font-size: .8rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.cozy-cottage-view.is-focusing .cozy-room-window__sun {
+  transform: translate(-8px, 8px);
+}
+
+.cozy-cottage-view.is-focusing .cozy-room-lamp__light {
+  opacity: .58;
+}
+
+.cozy-cottage-view.is-focusing .cozy-room-companion {
+  transform: translateY(-1px);
+}
+
+.cozy-cottage-view.is-focusing .cozy-cottage-message {
+  border-style: solid;
+  border-color: rgba(95,127,88,.42);
+  background: rgba(247,244,236,.9);
+}
+
+.cozy-cottage-view.is-resting .cozy-room-lamp__light {
+  opacity: .2;
+}
+
 /* ── Print typography (clarity first) ────────────────── */
 @media print {
   :root {
@@ -3679,6 +3960,7 @@ body.sidebar-auto.sidebar-visible .app-sidebar {
   .storage-panel { grid-template-columns: 1fr; align-items: start; }
   .dashboard-grid,.action-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .action-board-layout,.action-secondary-grid,.gtd-grid { grid-template-columns: 1fr; }
+  .cozy-cottage-layout { grid-template-columns: 1fr; }
   .gtd-section--contexts,.gtd-section--trash { grid-column: span 1; }
   .stats-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .budget-layout { grid-template-columns: 1fr; }
@@ -3713,6 +3995,7 @@ body.sidebar-auto.sidebar-visible .app-sidebar {
   .budget-main-metrics { width: 100%; margin-left: 0; }
   .budget-main-metrics__cards { justify-content: flex-start; }
   .dashboard-grid,.action-grid,.budget-summary-cards,.budget-form,.gtd-form,.gtd-form--task { grid-template-columns: 1fr; }
+  .cozy-cottage-layout { grid-template-columns: 1fr; }
   .quadrant-grid { grid-template-columns: 1fr; }
   .section-card.is-featured,.section-card.is-tall { grid-row: span 1; }
   .budget-form__actions { justify-content: stretch; }
@@ -3733,6 +4016,7 @@ body.sidebar-auto.sidebar-visible .app-sidebar {
     text-align: left;
   }
   .hero-panel,.panel,.view-panel,.budget-sidebar,.budget-main,.section-card,.brand-panel,.storage-panel { padding: 16px; }
+  .cozy-cottage-view { padding: 16px; }
   .bits-main { padding: 16px; min-height: 0; }
   .stats-grid { grid-template-columns: 1fr; }
   .waiting-item { grid-template-columns: 1fr; }
@@ -3770,6 +4054,11 @@ body.sidebar-auto.sidebar-visible .app-sidebar {
   .calendar-add-form__actions .tiny-btn { width: 100%; }
   .calendar-event-actions__buttons .tiny-btn { flex: 1 1 100%; }
   .calendar-event-actions__copy-row { grid-template-columns: 1fr; }
+  .cozy-cottage-timer__custom { grid-template-columns: 1fr; }
+  .cozy-cottage-timer__actions button,
+  .cozy-cottage-timer__presets button,
+  .cozy-cottage-ambient__buttons button { flex: 1 1 100%; }
+  .cozy-room-scene { min-height: 230px; }
   .cal-block-item-row-labels { display: none; }
   .cal-block-item-row { grid-template-columns: 1fr; }
   .cal-block-item-row__done { margin-top: 0; }
