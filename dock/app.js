@@ -3698,7 +3698,7 @@ function renderActionBoard() {
       <div class="view-panel__top">
         <div>
           <h2 class="panel-title">Action Board</h2>
-          <p class="panel-subtitle">Organize tasks by energy, urgency, and life context.</p>
+          <p class="panel-subtitle">Organize your tasks by focus, urgency, and everyday context.</p>
         </div>
 
         <div class="view-actions">
@@ -7773,7 +7773,7 @@ function renderDatesBoard() {
       <div class="db-header">
         <div>
           <h2 class="panel-title">Dates Board</h2>
-          <p class="panel-subtitle">Track countdowns, reminders, and special dates in one place.</p>
+          <p class="panel-subtitle">Keep countdowns, reminders, and meaningful dates close at hand.</p>
         </div>
         ${!adding ? `<button type="button" class="ghost-btn" id="dbAddBtn">+ Add Item</button>` : ""}
       </div>
