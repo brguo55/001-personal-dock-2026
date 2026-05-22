@@ -21,20 +21,20 @@ const BUDGET_PLANNING_PERIOD_LABELS = {
 };
 
 const VIEW_DETAILS = {
-  dashboard: "Quickly review today's priorities and recent notes.",
-  actionBoard: "Organize tasks by energy, urgency, and life context.",
-  waitingFor: "Run your GTD capture, context lists, waiting items, projects, reference, and someday lists from one place.",
-  budgetPlanner: "Track personal spending items so income, spending, and progress stay visible.",
-  expenseTracker: "Log expenses quickly with weekly, monthly, and yearly totals split by currency.",
-  budgetPlanning: "Plan and track weekly, monthly, and yearly budgets in a separate planning workspace.",
-  planner: "Plan your day, set goals, capture notes, and track short-term plans in one place.",
-  promise: "Record commitments and promises you have made to other people.",
-  diary: "Write and revisit your daily journal entries.",
-  bits: "Capture small fragments, quick thoughts, and scattered everyday life details.",
-  calendar: "View and manage your schedule in a monthly calendar.",
-  datesBoard: "Track countdowns, reminders, and special dates all in one place.",
-  lessonsLearned: "Record personal reflections, insights, and lessons learned over time.",
-  settings: "Manage backups, import data, and adjust app preferences."
+  dashboard: "A calm home base for today's priorities and notes.",
+  actionBoard: "Arrange tasks by focus, urgency, and life context.",
+  waitingFor: "Capture, clarify, and track commitments in one calm GTD flow.",
+  budgetPlanner: "Track spending with clear totals and a gentler structure.",
+  expenseTracker: "Log expenses quickly and review weekly, monthly, and yearly patterns.",
+  budgetPlanning: "Plan weekly, monthly, and yearly budgets in a focused planning space.",
+  planner: "Map your day with tasks, goals, notes, and short-term plans.",
+  promise: "Keep promises and commitments visible so they are easier to honor.",
+  diary: "Write, revisit, and reflect in your daily journal.",
+  bits: "Save quick thoughts, fragments, and everyday ideas.",
+  calendar: "See your schedule at a glance and shape a calmer week.",
+  datesBoard: "Keep reminders, countdowns, and meaningful dates close.",
+  lessonsLearned: "Collect reflections and lessons you want to remember.",
+  settings: "Manage backups, imports, and app preferences."
 };
 
 const PLANNER_SECTION_DEFINITIONS = [
@@ -3435,10 +3435,10 @@ function renderDashboard() {
   viewRoot.innerHTML = `
     <section class="dashboard-grid">
       <article class="hero-panel">
-        <div class="section-kicker">Today's home page</div>
-        <h2 class="hero-title">Keep today calm, visible, and small enough that you can actually finish it well.</h2>
+        <div class="section-kicker">Your calm home base</div>
+        <h2 class="hero-title">One gentle place to see what matters today.</h2>
         <p class="hero-copy">
-          Dinosaur's La La Land brings task areas and recent notes into one simple front-end workspace for long-term personal use.
+          Start here, pick one next step, and let the rest wait for its turn.
         </p>
 
         <div class="stats-grid">
@@ -3447,30 +3447,30 @@ function renderDashboard() {
             <strong class="stat-value">${actionStats.open}</strong>
           </div>
           <div class="stat-card">
-            <span class="stat-label">Urgent today</span>
+            <span class="stat-label">Needs attention</span>
             <strong class="stat-value">${actionStats.urgent}</strong>
           </div>
         </div>
 
         <div class="shortcut-row">
-          <button type="button" class="shortcut-btn" data-target-view="actionBoard">Open Action Board</button>
+          <button type="button" class="shortcut-btn" data-target-view="actionBoard">Go to Action Board</button>
         </div>
       </article>
 
       <article class="panel">
-        <h2 class="panel-title">Today's priorities</h2>
-        <p class="panel-subtitle">Surface the first unfinished items from your most important sections.</p>
+        <h2 class="panel-title">Today's focus</h2>
+        <p class="panel-subtitle">Bring forward the first unfinished items from your most important sections.</p>
         <ul class="priority-list" id="priorityList"></ul>
       </article>
 
       <article class="panel">
         <h2 class="panel-title">Recent notes</h2>
-        <p class="panel-subtitle">Keep a few short reminders visible here.</p>
+        <p class="panel-subtitle">Keep small reminders close so your mind can stay clear.</p>
         <ul class="notes-list" id="recentNotesList"></ul>
 
         <form class="note-form" id="noteForm">
-          <textarea id="noteInput" rows="3" maxlength="240" placeholder="Write down a thought, reminder, or decision"></textarea>
-          <button type="submit" class="primary-btn">Save note</button>
+          <textarea id="noteInput" rows="3" maxlength="240" placeholder="Capture a thought, reminder, or next step"></textarea>
+          <button type="submit" class="primary-btn">Save to notes</button>
         </form>
       </article>
     </section>
@@ -3479,7 +3479,7 @@ function renderDashboard() {
   const priorityList = document.getElementById("priorityList");
 
   if (priorities.length === 0) {
-    priorityList.appendChild(createEmptyState("There are no priority tasks right now. Add one if today still needs direction."));
+    priorityList.appendChild(createEmptyState("Nothing here yet. Add one priority to give today direction."));
   } else {
     priorities.forEach(priority => {
       const item = document.createElement("li");
@@ -3498,7 +3498,7 @@ function renderDashboard() {
   const recentNotesList = document.getElementById("recentNotesList");
 
   if (notes.length === 0) {
-    recentNotesList.appendChild(createEmptyState("There are no notes yet. Add a small reminder to make this space useful."));
+    recentNotesList.appendChild(createEmptyState("A quiet space for your next thought."));
   } else {
     notes.forEach(note => {
       const item = document.createElement("li");
@@ -4324,7 +4324,7 @@ function renderPromise() {
     promiseList.innerHTML = "";
 
     if (promises.length === 0) {
-      promiseList.appendChild(createEmptyState("No promises recorded yet. Add something you have committed to doing for someone."));
+      promiseList.appendChild(createEmptyState("Nothing here yet. Add a promise you want to keep in view."));
       return;
     }
 
@@ -5312,7 +5312,7 @@ function renderCalendar() {
   const weeklySummaryData = buildCalendarWeeklySummaryData();
 
   const currentHtml = !currentOccurrences.length
-    ? `<li><div class="empty-state">No current events.</div></li>`
+    ? `<li><div class="empty-state">Nothing scheduled right now.</div></li>`
     : currentOccurrences
       .map(currentOccurrence => {
         const e = currentOccurrence.eventItem;
@@ -5337,7 +5337,7 @@ function renderCalendar() {
       .join("");
 
   const upcomingHtml = !nextUpcoming
-    ? `<li><div class="empty-state">No upcoming events.</div></li>`
+    ? `<li><div class="empty-state">Nothing upcoming yet.</div></li>`
     : (() => {
         const e = nextUpcoming.eventItem;
         const displayDate = nextUpcoming.displayDate;
@@ -5366,7 +5366,7 @@ function renderCalendar() {
   const eventListHtml = eventListTab === "current" ? currentHtml : upcomingHtml;
 
   const weeklySummaryHtml = weeklySummaryData.totalMinutes <= 0
-    ? `<div class="empty-state">No time tracked this week.</div>`
+    ? `<div class="empty-state">No time tracked this week yet.</div>`
     : `<ul class="calendar-weekly-summary__list">
         ${weeklySummaryData.rowHtml}
         <li class="calendar-weekly-summary__row calendar-weekly-summary__row--total">
@@ -5436,7 +5436,7 @@ function renderCalendar() {
         </form>
       </section>`
     : `<section class="calendar-event-actions calendar-event-actions--empty" id="cal-event-actions">
-        <div class="calendar-event-actions__empty">Click any event to edit, duplicate, copy to another date, or delete it.</div>
+        <div class="calendar-event-actions__empty">Select an event to edit, duplicate, copy, or delete it.</div>
       </section>`;
 
   // ── render ────────────────────────────────────────────────────────────────
@@ -5709,7 +5709,7 @@ function renderCalendar() {
     if (!calendarBlockItemDrafts.length) {
       const empty = document.createElement("p");
       empty.className = "cal-block-items-empty";
-      empty.textContent = "No block items yet.";
+      empty.textContent = "No block items yet. Add one when you are ready.";
       calBlockItemsEditor.appendChild(empty);
       return;
     }
@@ -6922,8 +6922,8 @@ function renderPlanner() {
   if (visibleItems.length === 0) {
     plannerItemList.appendChild(createEmptyState(
       hasNoSections
-        ? "Create a section first, then add tasks, notes, or goals to it."
-        : "This section is empty. Add an item above to get started."
+        ? "No sections yet. Create one, then add tasks, notes, or goals."
+        : "Nothing here yet. Add an item above when you're ready."
     ));
   } else {
     visibleItems.forEach(({ section, item }) => {
@@ -7812,7 +7812,7 @@ function renderDatesBoard() {
           <div class="db-section__header">
             <h3 class="db-section__title">Countdowns <span class="db-section__badge">${countdowns.length}</span></h3>
           </div>
-          ${countdowns.length === 0 ? `<p class="db-empty">No countdowns yet. Add one to start tracking a date.</p>` : `<div class="db-countdown-grid" id="dbCountdownGrid"></div>`}
+          ${countdowns.length === 0 ? `<p class="db-empty">No countdowns yet. Add one to mark something meaningful.</p>` : `<div class="db-countdown-grid" id="dbCountdownGrid"></div>`}
         </section>
       ` : ""}
 
@@ -7821,7 +7821,7 @@ function renderDatesBoard() {
           <div class="db-section__header">
             <h3 class="db-section__title">Reminders <span class="db-section__badge">${reminders.length}</span></h3>
           </div>
-          ${reminders.length === 0 ? `<p class="db-empty">No reminders yet. Add one to keep track of things you need to remember.</p>` : `<ul class="db-reminder-list" id="dbReminderList"></ul>`}
+          ${reminders.length === 0 ? `<p class="db-empty">No reminders yet. Add one to keep it in view.</p>` : `<ul class="db-reminder-list" id="dbReminderList"></ul>`}
         </section>
       ` : ""}
 
@@ -7830,7 +7830,7 @@ function renderDatesBoard() {
           <div class="db-section__header">
             <h3 class="db-section__title">Special Dates <span class="db-section__badge">${specials.length}</span></h3>
           </div>
-          ${specials.length === 0 ? `<p class="db-empty">No special dates yet. Add a birthday, anniversary, or any date worth remembering.</p>` : `<div class="db-special-list" id="dbSpecialList"></div>`}
+          ${specials.length === 0 ? `<p class="db-empty">No special dates yet. Add a birthday, anniversary, or personal milestone.</p>` : `<div class="db-special-list" id="dbSpecialList"></div>`}
         </section>
       ` : ""}
     </div>
@@ -8373,7 +8373,7 @@ function renderDiary() {
   if (entries.length === 0) {
     const empty = document.createElement("li");
     empty.className = "diary-entry-list__empty";
-    empty.textContent = "No entries yet. Write your first one.";
+    empty.textContent = "Nothing here yet. Your first diary entry can start small.";
     entryList.appendChild(empty);
   } else {
     const sorted = [...entries].sort((a, b) => b.date.localeCompare(a.date));
@@ -8734,7 +8734,7 @@ function renderLessonsLearned() {
   if (entries.length === 0) {
     const empty = document.createElement("li");
     empty.className = "bits-empty bits-empty--sidebar";
-    empty.textContent = "No lessons yet. Save your first lesson from the editor.";
+    empty.textContent = "Nothing here yet. Save your first lesson from the editor.";
     lessonsList.appendChild(empty);
   } else {
     entries.forEach(entry => {
@@ -9304,8 +9304,8 @@ function renderBits() {
     const empty = document.createElement("li");
     empty.className = "bits-empty bits-empty--sidebar";
     empty.textContent = entries.length === 0
-      ? "No bits yet. Save your first bit from the editor."
-      : `No bits in ${uiState.bitsFolderFilter}.`;
+      ? "Nothing here yet. Save your first bit from the editor."
+      : `Nothing in ${uiState.bitsFolderFilter} yet.`;
     bitsList.appendChild(empty);
   } else {
     visibleEntries.forEach(entry => {
@@ -10007,7 +10007,7 @@ function renderExpenseTracker() {
     listElement.innerHTML = "";
 
     if (entries.length === 0) {
-      listElement.appendChild(createEmptyState("No expenses logged yet. Add your first expense above."));
+      listElement.appendChild(createEmptyState("No expenses yet. Add your first entry above."));
       return;
     }
 
@@ -10831,7 +10831,7 @@ function renderBudgetPlanning() {
   });
 
   if (entries.length === 0) {
-    entryList.appendChild(createEmptyState("No planning entries yet. Add planned and tracked entries to compare against your target."));
+    entryList.appendChild(createEmptyState("No planning entries yet. Add planned or tracked entries to compare with your target."));
     return;
   }
 
@@ -12329,8 +12329,8 @@ function renderBudgetList(entries) {
   if (entries.length === 0) {
     budgetList.appendChild(createEmptyState(
       appState.budgetCategories.length === 0
-        ? "Create a budget category to start adding items."
-        : "This category is empty. Add a budget item to get started."
+        ? "No category yet. Create one to start adding items."
+        : "Nothing in this category yet. Add a budget item above."
     ));
     return;
   }
@@ -12860,8 +12860,9 @@ function buildBudgetItemDetails(panel, item, callbacks = {}) {
 
 function createEmptyState(message) {
   const item = document.createElement("li");
+  const normalizedMessage = typeof message === "string" ? message.trim() : "";
   item.className = "empty-state";
-  item.textContent = message;
+  item.textContent = normalizedMessage || "Nothing here yet. A quiet space for your next thought.";
   return item;
 }
 
